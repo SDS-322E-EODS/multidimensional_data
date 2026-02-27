@@ -1,0 +1,186 @@
+---
+title: "W8-L2-Lecture-Examples"
+author: "Dr. Coleman"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+## Load tidyverse
+
+```{r}
+
+library(tidyverse)
+```
+
+# Spotify Songs
+
+```{r}
+spotify_songs <- read_csv('spotify_songs.csv',
+                          show_col_types = F)
+spotify_songs
+glimpse(spotify_songs)
+```
+
+## Energy and loudness
+
+```{r}
+
+spotify_songs |> 
+  ggplot(aes(x = energy, y = loudness)) +
+  geom_point(alpha = 0.3)
+```
+
+## Two Dimensions to One Dimension
+
+```{r}
+
+# view columns
+spotify_songs |> 
+  select(energy, loudness) |> 
+  slice(1:10)
+
+# scaled
+spotify_songs |> 
+  select(energy, loudness) |> 
+  mutate(s_energy = scale(energy)[,1],
+         s_loud = scale(loudness)[,1]) |> 
+  select(s_energy, s_loud) |> 
+  slice(1:10) 
+
+# plot
+spotify_songs |> 
+  select(energy, loudness) |> 
+  mutate(s_energy = scale(energy)[,1],
+         s_loud = scale(loudness)[,1]) |> 
+  select(s_energy, s_loud) |> 
+  ggplot(aes(x = s_energy, y = s_loud)) +
+  geom_point()
+
+# make z1, z2
+spotify_songs |> 
+  select(energy, loudness) |> 
+  mutate(s_energy = scale(energy)[,1],
+         s_loud = scale(loudness)[,1]) |> 
+  select(s_energy, s_loud) |> 
+  mutate(z1 = s_energy + s_loud,
+         z2 = s_energy - s_loud) |> 
+  select(z1, z2) |> 
+  slice(1:10)
+
+# plot
+spotify_songs |> 
+  select(energy, loudness) |> 
+  mutate(s_energy = scale(energy)[,1],
+         s_loud = scale(loudness)[,1]) |> 
+  select(s_energy, s_loud) |> 
+  mutate(z1 = s_energy + s_loud,
+         z2 = s_energy - s_loud) |> 
+  select(z1, z2) |> 
+  ggplot(aes(x = z1, y = z2)) + 
+  geom_point() +
+  geom_hline(yintercept = 0, color = 'blue')
+```
+
+## Energy and Danceability
+
+```{r}
+
+spotify_songs |> 
+  ggplot(aes(x = energy, 
+             y = danceability)) +
+  geom_point()
+```
+
+# Food Frequency Questionnaire
+
+```{r}
+
+# from 538 - 54 respondents
+ffq <- read_csv('raw_anonymized_data.csv',
+                show_col_types = F) 
+```
+
+## Sugary Beverages and Apples/Pears
+
+```{r}
+
+ffq |> 
+  ggplot(aes(x = GROUP_SUGARYBEVG_TOTAL_GRAMS,
+             y = GROUP_APPLES_PEARS_RAW_TOTAL_GRAMS)) + 
+  geom_point() +
+  labs(title = 'Sugary Beverages vs. Apples/Pears (past 6 months)')
+```
+
+## What are the differences between people's diets?
+
+```{r}
+
+# look at diet totals
+diet_totals <- ffq |> 
+  select(ID, starts_with("DT_")) 
+
+# calorie/macronutrient
+diet_totals |> 
+  select(DT_KCAL, DT_PROT, DT_TFAT, DT_CARB)
+
+# get protein and total fat relationship
+diet_totals |> 
+  ggplot(aes(x = DT_PROT, DT_TFAT)) +
+  geom_point()
+
+# get protein and kcal relationship
+diet_totals |> 
+  ggplot(aes(x = DT_KCAL, DT_PROT)) +
+  geom_point()
+
+# dimension reduction
+diet_totals|> 
+  group_by(ID) |> 
+  mutate(prot_ratio = DT_PROT/DT_TFAT) |> 
+  ungroup() |> 
+  ggplot(aes(x = DT_KCAL,
+             y = prot_ratio)) +
+  geom_point() +
+  labs(x = 'Total Calories', 
+       y = 'Protein/Fat Ratio')
+```
+
+## What is a healthy vs. unhealthy diet?
+
+```{r}
+
+# create a new column with disease info
+unhealthy_info <- ffq |> 
+  group_by(ID) |> 
+  mutate(unhealthy = any(cancer == 'Yes', 
+                         diabetes == 'Yes',
+                         heart_disease == 'Yes')) |> 
+  ungroup() |> 
+  select(ID, cancer, diabetes, heart_disease, unhealthy)
+
+unhealthy_info
+
+# color the previous plot with this
+diet_totals|> 
+  group_by(ID) |> 
+  mutate(prot_ratio = DT_PROT/DT_TFAT) |> 
+  ungroup() |> 
+  select(ID, prot_ratio, DT_KCAL) |> 
+  full_join(unhealthy_info, by = 'ID') |> 
+  ggplot(aes(x = DT_KCAL, y = prot_ratio)) +
+  geom_point(aes(color = unhealthy)) +
+  labs(x = 'Total Calories', 
+       y = 'Protein/Fat Ratio',
+       color = 'Has Disease')
+```
+
+## What kind of diet predicts disease incidence? What happens if I change my diet?
+
+```{r}
+
+dim(ffq)
+# feel free to try to add code to visualize here
+```
